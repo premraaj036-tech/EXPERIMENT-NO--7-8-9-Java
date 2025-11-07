@@ -1,0 +1,1011 @@
+Experiment - 7
+--------------
+
+Code:-
+
+Part A: Connecting to MySQL and Fetching Data from a Table
+File: ConnectToMySQL.java
+
+java
+Copy code
+import java.sql.*;
+
+public class ConnectToMySQL {
+    public static void main(String[] args) {
+        String url = "jdbc:mysql://localhost:3306/testdb"; // change testdb to your DB name
+        String user = "root";  // your MySQL username
+        String password = "root";  // your MySQL password
+
+        try {
+            // Load JDBC Driver
+            Class.forName("com.mysql.cj.jdbc.Driver");
+
+            // Establish Connection
+            Connection con = DriverManager.getConnection(url, user, password);
+
+            // Create Statement
+            Statement stmt = con.createStatement();
+
+            // Execute Query
+            ResultSet rs = stmt.executeQuery("SELECT * FROM Employee");
+
+            System.out.println("EmpID\tName\tSalary");
+            System.out.println("----------------------------");
+
+            // Display Results
+            while (rs.next()) {
+                System.out.println(rs.getInt("EmpID") + "\t" + rs.getString("Name") + "\t" + rs.getDouble("Salary"));
+            }
+
+            // Close Connection
+            rs.close();
+            stmt.close();
+            con.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+🛠 Part B: CRUD Operations on Product Table Using JDBC
+File: ProductCRUD.java
+
+java
+Copy code
+import java.sql.*;
+import java.util.Scanner;
+
+public class ProductCRUD {
+    static final String URL = "jdbc:mysql://localhost:3306/testdb";
+    static final String USER = "root";
+    static final String PASS = "root";
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        try (Connection con = DriverManager.getConnection(URL, USER, PASS)) {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            con.setAutoCommit(false);
+
+            while (true) {
+                System.out.println("\n=== Product Management Menu ===");
+                System.out.println("1. Add Product");
+                System.out.println("2. View All Products");
+                System.out.println("3. Update Product");
+                System.out.println("4. Delete Product");
+                System.out.println("5. Exit");
+                System.out.print("Enter your choice: ");
+                int choice = sc.nextInt();
+
+                switch (choice) {
+                    case 1:
+                        addProduct(con, sc);
+                        break;
+                    case 2:
+                        viewProducts(con);
+                        break;
+                    case 3:
+                        updateProduct(con, sc);
+                        break;
+                    case 4:
+                        deleteProduct(con, sc);
+                        break;
+                    case 5:
+                        System.out.println("Exiting...");
+                        sc.close();
+                        return;
+                    default:
+                        System.out.println("Invalid choice!");
+                }
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private static void addProduct(Connection con, Scanner sc) {
+        try {
+            System.out.print("Enter Product ID: ");
+            int id = sc.nextInt();
+            sc.nextLine();
+            System.out.print("Enter Product Name: ");
+            String name = sc.nextLine();
+            System.out.print("Enter Price: ");
+            double price = sc.nextDouble();
+            System.out.print("Enter Quantity: ");
+            int qty = sc.nextInt();
+
+            String query = "INSERT INTO Product VALUES (?, ?, ?, ?)";
+            PreparedStatement ps = con.prepareStatement(query);
+            ps.setInt(1, id);
+            ps.setString(2, name);
+            ps.setDouble(3, price);
+            ps.setInt(4, qty);
+
+            ps.executeUpdate();
+            con.commit();
+            System.out.println("✅ Product added successfully!");
+        } catch (Exception e) {
+            try {
+                con.rollback();
+            } catch (SQLException ex) {
+                ex.printStackTrace();
+            }
+            e.printStackTrace();
+        }
+    }
+
+    private static void viewProducts(Connection con) {
+        try {
+            Statement stmt = con.createStatement();
+            ResultSet rs = stmt.executeQuery("SELECT * FROM Product");
+            System.out.println("\nProductID\tProductName\tPrice\tQuantity");
+            System.out.println("------------------------------------------------");
+            while (rs.next()) {
+                System.out.println(rs.getInt(1) + "\t\t" + rs.getString(2) + "\t\t" +
+                                   rs.getDouble(3) + "\t" + rs.getInt(4));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private static void updateProduct(Connection con, Scanner sc) {
+        try {
+            System.out.print("Enter Product ID to Update: ");
+            int id = sc.nextInt();
+            sc.nextLine();
+            System.out.print("Enter New Product Name: ");
+            String name = sc.nextLine();
+            System.out.print("Enter New Price: ");
+            double price = sc.nextDouble();
+
+            String query = "UPDATE Product SET ProductName=?, Price=? WHERE ProductID=?";
+            PreparedStatement ps = con.prepareStatement(query);
+            ps.setString(1, name);
+            ps.setDouble(2, price);
+            ps.setInt(3, id);
+
+            int rows = ps.executeUpdate();
+            if (rows > 0) {
+                con.commit();
+                System.out.println("✅ Product updated successfully!");
+            } else {
+                System.out.println("❌ Product not found!");
+            }
+        } catch (Exception e) {
+            try {
+                con.rollback();
+            } catch (SQLException ex) {
+                ex.printStackTrace();
+            }
+            e.printStackTrace();
+        }
+    }
+
+    private static void deleteProduct(Connection con, Scanner sc) {
+        try {
+            System.out.print("Enter Product ID to Delete: ");
+            int id = sc.nextInt();
+
+            String query = "DELETE FROM Product WHERE ProductID=?";
+            PreparedStatement ps = con.prepareStatement(query);
+            ps.setInt(1, id);
+
+            int rows = ps.executeUpdate();
+            if (rows > 0) {
+                con.commit();
+                System.out.println("✅ Product deleted successfully!");
+            } else {
+                System.out.println("❌ Product not found!");
+            }
+        } catch (Exception e) {
+            try {
+                con.rollback();
+            } catch (SQLException ex) {
+                ex.printStackTrace();
+            }
+            e.printStackTrace();
+        }
+    }
+}
+🧠 Part C: Student Management Application (MVC)
+1️⃣ Model — Student.java
+java
+Copy code
+public class Student {
+    private int studentID;
+    private String name;
+    private String department;
+    private double marks;
+
+    public Student(int studentID, String name, String department, double marks) {
+        this.studentID = studentID;
+        this.name = name;
+        this.department = department;
+        this.marks = marks;
+    }
+
+    public int getStudentID() { return studentID; }
+    public String getName() { return name; }
+    public String getDepartment() { return department; }
+    public double getMarks() { return marks; }
+
+    public void setName(String name) { this.name = name; }
+    public void setDepartment(String department) { this.department = department; }
+    public void setMarks(double marks) { this.marks = marks; }
+}
+2️⃣ Controller — StudentDAO.java
+java
+Copy code
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+
+public class StudentDAO {
+    private final String URL = "jdbc:mysql://localhost:3306/testdb";
+    private final String USER = "root";
+    private final String PASS = "root";
+
+    public Connection getConnection() throws Exception {
+        Class.forName("com.mysql.cj.jdbc.Driver");
+        return DriverManager.getConnection(URL, USER, PASS);
+    }
+
+    public void addStudent(Student s) {
+        String query = "INSERT INTO Student VALUES (?, ?, ?, ?)";
+        try (Connection con = getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
+            ps.setInt(1, s.getStudentID());
+            ps.setString(2, s.getName());
+            ps.setString(3, s.getDepartment());
+            ps.setDouble(4, s.getMarks());
+            ps.executeUpdate();
+            System.out.println("✅ Student added successfully!");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public List<Student> getAllStudents() {
+        List<Student> list = new ArrayList<>();
+        String query = "SELECT * FROM Student";
+        try (Connection con = getConnection();
+             Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery(query)) {
+            while (rs.next()) {
+                list.add(new Student(rs.getInt(1), rs.getString(2),
+                                     rs.getString(3), rs.getDouble(4)));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    public void updateStudent(int id, double marks) {
+        String query = "UPDATE Student SET Marks=? WHERE StudentID=?";
+        try (Connection con = getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
+            ps.setDouble(1, marks);
+            ps.setInt(2, id);
+            int rows = ps.executeUpdate();
+            if (rows > 0)
+                System.out.println("✅ Student updated!");
+            else
+                System.out.println("❌ Student not found!");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void deleteStudent(int id) {
+        String query = "DELETE FROM Student WHERE StudentID=?";
+        try (Connection con = getConnection();
+             PreparedStatement ps = con.prepareStatement(query)) {
+            ps.setInt(1, id);
+            int rows = ps.executeUpdate();
+            if (rows > 0)
+                System.out.println("✅ Student deleted!");
+            else
+                System.out.println("❌ Student not found!");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+3️⃣ View / Main — StudentApp.java
+java
+Copy code
+import java.util.List;
+import java.util.Scanner;
+
+public class StudentApp {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        StudentDAO dao = new StudentDAO();
+
+        while (true) {
+            System.out.println("\n=== Student Management System ===");
+            System.out.println("1. Add Student");
+            System.out.println("2. View Students");
+            System.out.println("3. Update Marks");
+            System.out.println("4. Delete Student");
+            System.out.println("5. Exit");
+            System.out.print("Enter choice: ");
+            int ch = sc.nextInt();
+
+            switch (ch) {
+                case 1:
+                    System.out.print("Enter ID: ");
+                    int id = sc.nextInt();
+                    sc.nextLine();
+                    System.out.print("Enter Name: ");
+                    String name = sc.nextLine();
+                    System.out.print("Enter Department: ");
+                    String dept = sc.nextLine();
+                    System.out.print("Enter Marks: ");
+                    double marks = sc.nextDouble();
+                    dao.addStudent(new Student(id, name, dept, marks));
+                    break;
+                case 2:
+                    List<Student> list = dao.getAllStudents();
+                    for (Student s : list) {
+                        System.out.println(s.getStudentID() + "\t" + s.getName() + "\t" + s.getDepartment() + "\t" + s.getMarks());
+                    }
+                    break;
+                case 3:
+                    System.out.print("Enter Student ID: ");
+                    int sid = sc.nextInt();
+                    System.out.print("Enter New Marks: ");
+                    double newMarks = sc.nextDouble();
+                    dao.updateStudent(sid, newMarks);
+                    break;
+                case 4:
+                    System.out.print("Enter Student ID: ");
+                    int did = sc.nextInt();
+                    dao.deleteStudent(did);
+                    break;
+                case 5:
+                    System.out.println("Exiting...");
+                    sc.close();
+                    return;
+                default:
+                    System.out.println("Invalid choice!");
+            }
+        }
+    }
+}
+✅ SQL Setup
+Run these commands in MySQL:
+
+sql
+Copy code
+CREATE DATABASE testdb;
+USE testdb;
+
+CREATE TABLE Employee (
+  EmpID INT PRIMARY KEY,
+  Name VARCHAR(50),
+  Salary DOUBLE
+);
+
+CREATE TABLE Product (
+  ProductID INT PRIMARY KEY,
+  ProductName VARCHAR(50),
+  Price DOUBLE,
+  Quantity INT
+);
+
+CREATE TABLE Student (
+  StudentID INT PRIMARY KEY,
+  Name VARCHAR(50),
+  Department VARCHAR(50),
+  Marks DOUBLE
+);
+
+
+Experiment - 8
+--------------
+
+Code:-
+
+🧩 Part A: User Login Using Servlet and HTML Form
+📄 login.html
+html
+Copy code
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login Page</title>
+</head>
+<body>
+    <h2>User Login</h2>
+    <form action="LoginServlet" method="post">
+        Username: <input type="text" name="username" required><br><br>
+        Password: <input type="password" name="password" required><br><br>
+        <input type="submit" value="Login">
+    </form>
+</body>
+</html>
+☕ LoginServlet.java
+java
+Copy code
+package com.example.servlets;
+
+import java.io.*;
+import javax.servlet.*;
+import javax.servlet.http.*;
+
+public class LoginServlet extends HttpServlet {
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        String username = request.getParameter("username");
+        String password = request.getParameter("password");
+
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+
+        // Hardcoded credentials (can be changed to DB validation)
+        if ("admin".equals(username) && "1234".equals(password)) {
+            out.println("<h2>Welcome, " + username + "!</h2>");
+            out.println("<p>Login successful.</p>");
+        } else {
+            out.println("<h3 style='color:red;'>Invalid Username or Password!</h3>");
+            out.println("<a href='login.html'>Try Again</a>");
+        }
+    }
+}
+🧩 Part B: Display Employee Records Using Servlet + JDBC
+📄 employees.html
+html
+Copy code
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Employee Records</title>
+</head>
+<body>
+    <h2>Search Employee</h2>
+    <form action="EmployeeServlet" method="get">
+        Enter Employee ID: <input type="text" name="empid">
+        <input type="submit" value="Search">
+    </form>
+
+    <hr>
+    <h2>All Employees</h2>
+    <a href="EmployeeServlet">View All</a>
+</body>
+</html>
+☕ EmployeeServlet.java
+java
+Copy code
+package com.example.servlets;
+
+import java.io.*;
+import java.sql.*;
+import javax.servlet.*;
+import javax.servlet.http.*;
+import com.example.utils.DBUtil;
+
+public class EmployeeServlet extends HttpServlet {
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        String empidParam = request.getParameter("empid");
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+
+        try (Connection con = DBUtil.getConnection()) {
+            Statement st;
+            ResultSet rs;
+
+            if (empidParam != null && !empidParam.isEmpty()) {
+                int empid = Integer.parseInt(empidParam);
+                String query = "SELECT * FROM Employee WHERE EmpID = " + empid;
+                st = con.createStatement();
+                rs = st.executeQuery(query);
+
+                if (!rs.next()) {
+                    out.println("<h3>No Employee Found!</h3>");
+                } else {
+                    out.println("<h2>Employee Details</h2>");
+                    out.println("<table border='1'><tr><th>EmpID</th><th>Name</th><th>Salary</th></tr>");
+                    out.println("<tr><td>" + rs.getInt("EmpID") + "</td><td>" +
+                                rs.getString("Name") + "</td><td>" + rs.getDouble("Salary") + "</td></tr>");
+                    out.println("</table>");
+                }
+            } else {
+                st = con.createStatement();
+                rs = st.executeQuery("SELECT * FROM Employee");
+
+                out.println("<h2>All Employees</h2>");
+                out.println("<table border='1'><tr><th>EmpID</th><th>Name</th><th>Salary</th></tr>");
+                while (rs.next()) {
+                    out.println("<tr><td>" + rs.getInt("EmpID") + "</td><td>" +
+                                rs.getString("Name") + "</td><td>" + rs.getDouble("Salary") + "</td></tr>");
+                }
+                out.println("</table>");
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace(out);
+        }
+    }
+}
+🧩 Part C: Student Attendance Portal Using JSP + Servlet
+📄 attendance.jsp
+jsp
+Copy code
+<%@ page language="java" contentType="text/html; charset=UTF-8" %>
+<html>
+<head><title>Student Attendance</title></head>
+<body>
+<h2>Mark Attendance</h2>
+<form action="AttendanceServlet" method="post">
+    Student ID: <input type="text" name="studentID" required><br><br>
+    Date: <input type="date" name="date" required><br><br>
+    Status:
+    <select name="status" required>
+        <option value="Present">Present</option>
+        <option value="Absent">Absent</option>
+    </select><br><br>
+    <input type="submit" value="Submit Attendance">
+</form>
+</body>
+</html>
+☕ AttendanceServlet.java
+java
+Copy code
+package com.example.servlets;
+
+import java.io.*;
+import java.sql.*;
+import javax.servlet.*;
+import javax.servlet.http.*;
+import com.example.utils.DBUtil;
+
+public class AttendanceServlet extends HttpServlet {
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        int studentID = Integer.parseInt(request.getParameter("studentID"));
+        String date = request.getParameter("date");
+        String status = request.getParameter("status");
+
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+
+        try (Connection con = DBUtil.getConnection()) {
+            String sql = "INSERT INTO Attendance (StudentID, Date, Status) VALUES (?, ?, ?)";
+            PreparedStatement ps = con.prepareStatement(sql);
+            ps.setInt(1, studentID);
+            ps.setString(2, date);
+            ps.setString(3, status);
+
+            int rows = ps.executeUpdate();
+
+            if (rows > 0) {
+                out.println("<h3>✅ Attendance marked successfully!</h3>");
+            } else {
+                out.println("<h3 style='color:red;'>❌ Failed to mark attendance.</h3>");
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace(out);
+        }
+    }
+}
+⚙ DBUtil.java — Common JDBC Utility
+java
+Copy code
+package com.example.utils;
+
+import java.sql.*;
+
+public class DBUtil {
+    private static final String URL = "jdbc:mysql://localhost:3306/testdb";
+    private static final String USER = "root";
+    private static final String PASS = "root";
+
+    public static Connection getConnection() throws Exception {
+        Class.forName("com.mysql.cj.jdbc.Driver");
+        return DriverManager.getConnection(URL, USER, PASS);
+    }
+}
+🧾 web.xml — Servlet Configuration
+xml
+Copy code
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="http://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://jakarta.ee/xml/ns/jakartaee 
+                             http://jakarta.ee/xml/ns/jakartaee/web-app_5_0.xsd"
+         version="5.0">
+
+    <servlet>
+        <servlet-name>LoginServlet</servlet-name>
+        <servlet-class>com.example.servlets.LoginServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>LoginServlet</servlet-name>
+        <url-pattern>/LoginServlet</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>EmployeeServlet</servlet-name>
+        <servlet-class>com.example.servlets.EmployeeServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>EmployeeServlet</servlet-name>
+        <url-pattern>/EmployeeServlet</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>AttendanceServlet</servlet-name>
+        <servlet-class>com.example.servlets.AttendanceServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>AttendanceServlet</servlet-name>
+        <url-pattern>/AttendanceServlet</url-pattern>
+    </servlet-mapping>
+</web-app>
+🗃 database.sql — MySQL Setup
+sql
+Copy code
+CREATE DATABASE testdb;
+USE testdb;
+
+CREATE TABLE Employee (
+  EmpID INT PRIMARY KEY,
+  Name VARCHAR(50),
+  Salary DOUBLE
+);
+
+INSERT INTO Employee VALUES (1, 'Alice', 50000), (2, 'Bob', 55000), (3, 'Charlie', 60000);
+
+CREATE TABLE Attendance (
+  StudentID INT,
+  Date DATE,
+  Status VARCHAR(20)
+);
+
+
+Experiment - 9
+--------------
+
+Code:-
+
+Part A — Dependency Injection Using Java-Based Spring Configuration
+☕ Course.java
+java
+Copy code
+package com.example.di;
+
+public class Course {
+    private String courseName;
+
+    public Course(String courseName) {
+        this.courseName = courseName;
+    }
+
+    public void showCourse() {
+        System.out.println("Course: " + courseName);
+    }
+}
+☕ Student.java
+java
+Copy code
+package com.example.di;
+
+public class Student {
+    private Course course;
+
+    public Student(Course course) {
+        this.course = course;
+    }
+
+    public void displayInfo() {
+        System.out.println("Student is enrolled in:");
+        course.showCourse();
+    }
+}
+☕ AppConfig.java
+java
+Copy code
+package com.example.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import com.example.di.Course;
+import com.example.di.Student;
+
+@Configuration
+public class AppConfig {
+
+    @Bean
+    public Course course() {
+        return new Course("Spring Framework with DI");
+    }
+
+    @Bean
+    public Student student() {
+        return new Student(course());
+    }
+}
+☕ DIApp.java
+java
+Copy code
+package com.example.di;
+
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import com.example.config.AppConfig;
+
+public class DIApp {
+    public static void main(String[] args) {
+        AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(AppConfig.class);
+        Student student = context.getBean(Student.class);
+        student.displayInfo();
+        context.close();
+    }
+}
+🧩 Part B — Hibernate CRUD Application for Student Entity
+☕ StudentEntity.java
+java
+Copy code
+package com.example.hibernate;
+
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "student")
+public class StudentEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private int id;
+
+    private String name;
+    private String department;
+    private int marks;
+
+    public StudentEntity() {}
+
+    public StudentEntity(String name, String department, int marks) {
+        this.name = name;
+        this.department = department;
+        this.marks = marks;
+    }
+
+    // Getters and Setters
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public String getDepartment() { return department; }
+    public void setDepartment(String department) { this.department = department; }
+    public int getMarks() { return marks; }
+    public void setMarks(int marks) { this.marks = marks; }
+}
+☕ HibernateUtil.java
+java
+Copy code
+package com.example.hibernate;
+
+import org.hibernate.SessionFactory;
+import org.hibernate.cfg.Configuration;
+
+public class HibernateUtil {
+    private static SessionFactory factory;
+
+    static {
+        try {
+            factory = new Configuration().configure("hibernate.cfg.xml")
+                    .addAnnotatedClass(StudentEntity.class)
+                    .buildSessionFactory();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static SessionFactory getSessionFactory() {
+        return factory;
+    }
+}
+☕ StudentCRUD.java
+java
+Copy code
+package com.example.hibernate;
+
+import org.hibernate.*;
+import java.util.*;
+
+public class StudentCRUD {
+    public static void main(String[] args) {
+        SessionFactory factory = HibernateUtil.getSessionFactory();
+        Session session = factory.openSession();
+        Scanner sc = new Scanner(System.in);
+
+        while (true) {
+            System.out.println("\n1. Add  2. Read  3. Update  4. Delete  5. Exit");
+            int choice = sc.nextInt();
+            Transaction tx = null;
+
+            try {
+                tx = session.beginTransaction();
+                switch (choice) {
+                    case 1:
+                        System.out.print("Enter Name: ");
+                        String name = sc.next();
+                        System.out.print("Enter Dept: ");
+                        String dept = sc.next();
+                        System.out.print("Enter Marks: ");
+                        int marks = sc.nextInt();
+                        session.persist(new StudentEntity(name, dept, marks));
+                        break;
+                    case 2:
+                        List<StudentEntity> list = session.createQuery("from StudentEntity", StudentEntity.class).list();
+                        list.forEach(s -> System.out.println(s.getId() + " " + s.getName() + " " + s.getDepartment() + " " + s.getMarks()));
+                        break;
+                    case 3:
+                        System.out.print("Enter ID to update: ");
+                        int idU = sc.nextInt();
+                        StudentEntity stuU = session.get(StudentEntity.class, idU);
+                        System.out.print("New Marks: ");
+                        stuU.setMarks(sc.nextInt());
+                        session.merge(stuU);
+                        break;
+                    case 4:
+                        System.out.print("Enter ID to delete: ");
+                        int idD = sc.nextInt();
+                        StudentEntity stuD = session.get(StudentEntity.class, idD);
+                        session.remove(stuD);
+                        break;
+                    case 5:
+                        factory.close();
+                        System.exit(0);
+                }
+                tx.commit();
+            } catch (Exception e) {
+                if (tx != null) tx.rollback();
+                e.printStackTrace();
+            }
+        }
+    }
+}
+⚙ hibernate.cfg.xml
+xml
+Copy code
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE hibernate-configuration PUBLIC
+ "-//Hibernate/Hibernate Configuration DTD 5.0//EN"
+ "http://hibernate.sourceforge.net/hibernate-configuration-5.0.dtd">
+<hibernate-configuration>
+  <session-factory>
+    <property name="hibernate.connection.driver_class">com.mysql.cj.jdbc.Driver</property>
+    <property name="hibernate.connection.url">jdbc:mysql://localhost:3306/springdb</property>
+    <property name="hibernate.connection.username">root</property>
+    <property name="hibernate.connection.password">root</property>
+    <property name="hibernate.dialect">org.hibernate.dialect.MySQLDialect</property>
+    <property name="show_sql">true</property>
+    <property name="hbm2ddl.auto">update</property>
+  </session-factory>
+</hibernate-configuration>
+🧩 Part C — Spring + Hibernate Transaction Management
+☕ Account.java
+java
+Copy code
+package com.example.transaction;
+
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "account")
+public class Account {
+    @Id
+    private int id;
+    private String name;
+    private double balance;
+
+    public Account() {}
+    public Account(int id, String name, double balance) {
+        this.id = id; this.name = name; this.balance = balance;
+    }
+
+    // Getters and Setters
+}
+☕ AccountDAO.java
+java
+Copy code
+package com.example.transaction;
+
+import jakarta.persistence.*;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class AccountDAO {
+    @PersistenceContext
+    private EntityManager em;
+
+    public Account find(int id) {
+        return em.find(Account.class, id);
+    }
+
+    public void update(Account acc) {
+        em.merge(acc);
+    }
+}
+☕ AccountService.java
+java
+Copy code
+package com.example.transaction;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class AccountService {
+    private final AccountDAO dao;
+
+    public AccountService(AccountDAO dao) {
+        this.dao = dao;
+    }
+
+    @Transactional
+    public void transfer(int fromId, int toId, double amount) {
+        Account from = dao.find(fromId);
+        Account to = dao.find(toId);
+
+        from.setBalance(from.getBalance() - amount);
+        to.setBalance(to.getBalance() + amount);
+
+        dao.update(from);
+        dao.update(to);
+        System.out.println("Transfer complete.");
+    }
+}
+☕ BankingApp.java
+java
+Copy code
+package com.example.transaction;
+
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import com.example.config.AppConfig;
+
+public class BankingApp {
+    public static void main(String[] args) {
+        AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext(AppConfig.class);
+        AccountService service = ctx.getBean(AccountService.class);
+        service.transfer(1, 2, 500.0);
+        ctx.close();
+    }
+}
+🗃 SQL Setup
+sql
+Copy code
+CREATE DATABASE springdb;
+USE springdb;
+
+CREATE TABLE account (
+  id INT PRIMARY KEY,
+  name VARCHAR(50),
+  balance DOUBLE
+);
+
+INSERT INTO account VALUES (1, 'Alice', 5000), (2, 'Bob', 4000);
+
+
+
+
+
+
+
+
+
+
+
+
+
